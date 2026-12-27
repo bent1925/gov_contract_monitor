@@ -32,7 +32,7 @@ JSON lists of notices and the API's opportunitiesData envelope are also accepted
 
 ### Option B: GSA public Opportunities API
 
-Obtain your personal public API key in account details on SAM.gov. Keep it in your shell environment or secret manager; do not paste it in a public repository, log, or command line argument.
+Obtain your personal public API key in account details on SAM.gov. Before fetching real notices, follow the [one-request connection check](docs/connection_check.md). Keep it in your shell environment or secret manager; do not paste it in a public repository, log, or command line argument.
 
     export SAM_API_KEY='REPLACE_LOCALLY'
     python -m samgov refresh --days 3 --budget 10
