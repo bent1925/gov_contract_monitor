@@ -117,13 +117,32 @@ function render(){
   $("page-label").textContent=nf.format(start+1)+"–"+nf.format(end)+" of "+nf.format(matches.length);
   $("prev").disabled=state.page===0;$("next").disabled=end===matches.length;
 }
-async function load(){
+// The public GitHub snapshot can refresh independently of a Render deployment.
+async function fetchSnapshot(url){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
   try{
-    const response=await fetch("./data/latest.json",{cache:"no-store"});
+    const response=await fetch(url,{cache:"no-store",signal:controller.signal});
     if(!response.ok)throw new Error("fetch failed");
     const s=await response.json();
-    if(s.schema_version!==1||!Array.isArray(s.records)||!["waiting","live"].includes(s.status))throw new Error("invalid");
+    if(s.schema_version!==1||!Array.isArray(s.records)||!["waiting","live"].includes(s.status))throw new Error("invalid snapshot");
+    return s;
+  }finally{clearTimeout(timer);}
+}
+async function load(){
+  try{
+    const results=await Promise.allSettled([
+      fetchSnapshot("https://raw.githubusercontent.com/bent1925/gov_contract_monitor/main/public/data/latest.json"),
+      fetchSnapshot("./data/latest.json")
+    ]);
+    const snapshots=results.filter(r=>r.status==="fulfilled").map(r=>r.value);
+    if(!snapshots.length)throw new Error("no snapshot available");
+    const rank=s=>s.status==="live"?(asDate(s.generated_at)?.getTime()??0):-1;
+    const s=snapshots.sort((a,b)=>rank(b)-rank(a))[0];
     state.snapshot=s;
+    // The download must match the actual snapshot selected above.
+    $('download').href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:"application/json"}));
+    $('download').download="sam-gov-latest.json";
     if(s.status==="live"){
       const asOf=asDate(s.generated_at);
       const stale=!asOf||Date.now()-asOf.getTime()>2*86400000;
