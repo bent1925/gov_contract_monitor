@@ -1,0 +1,10 @@
+{
+  "DEMO-01": {
+    "quantity":120,"unit_cost":30,"shipping":350,"labor":200,"other":300,"bid_price":5800,"bid_cost":100,
+    "source":"Fictional scenario; not a supplier quote or award benchmark."
+  },
+  "DEMO-06": {
+    "quantity":60,"unit_cost":160,"shipping":800,"labor":400,"other":200,"bid_price":14000,"bid_cost":150,
+    "source":"Fictional scenario; illustrates working-capital constraint."
+  }
+}

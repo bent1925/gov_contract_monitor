@@ -1,0 +1,13 @@
+{
+  "name": "Fictional first-time commercial supplies entrant",
+  "registered": false,
+  "confirmed_set_asides": [],
+  "countries": ["USA", "US", "UNITED STATES"],
+  "states": [],
+  "preferred_psc_prefixes": ["75", "71", "79"],
+  "preferred_naics": ["424120", "423210", "423850"],
+  "keywords": ["printer paper", "office supplies", "office chairs", "janitorial supplies", "trash liners"],
+  "min_bid_days": 5,
+  "cash_limit": 10000,
+  "stress_rate": 0.15
+}
