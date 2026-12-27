@@ -34,10 +34,25 @@ function describeSetAside(r){
 function formatLocation(r){
   return [r.state,r.country].filter(Boolean).join(", ") || "Not specified";
 }
-function optionList(el, values){
+function optionList(el, values, label=value=>value){
   for(const value of [...new Set(values)].sort((a,b)=>a.localeCompare(b))){
-    const opt=make("option","",value);opt.value=value;el.append(opt);
+    const opt=make("option","",label(value));opt.value=value;opt.title=value;el.append(opt);
   }
+}
+function shortAgency(value){
+  if(!value)return "Unknown agency";
+  return value.split(".").slice(0,2).join(" · ");
+}
+function shortSetAside(value){
+  const v=value.replace(/\s*\(FAR[^)]*\)/g,"");
+  if(v==="No Set aside used")return "No set-aside";
+  if(v==="Not specified")return "Not stated";
+  if(v==="Small Business Set Aside - Total")return "Small business (total)";
+  if(v.includes("HUBZone"))return "HUBZone"+(v.includes("Sole Source")?" sole source":"");
+  if(v.includes("EDWOSB"))return "EDWOSB"+(v.includes("Sole Source")?" sole source":"");
+  if(v.includes("WOSB"))return "WOSB"+(v.includes("Sole Source")?" sole source":"");
+  if(v.includes("SDVOSB"))return "SDVOSB"+(v.includes("Sole Source")?" sole source":"");
+  return v;
 }
 function noticeRow(r){
   const row=make("article","row");
@@ -47,30 +62,30 @@ function noticeRow(r){
     title.href="https://sam.gov/opp/"+r.id+"/view";
     title.target="_blank";title.rel="noopener noreferrer";
   }
-  overview.append(title, make("div","row-sub",r.agency||"Agency not specified"),
-    make("div","row-sub",[
-      r.solicitation?"Solicitation "+r.solicitation:"",
-      r.naics?"NAICS "+r.naics:"",
-      r.psc?"PSC "+r.psc:""
-    ].filter(Boolean).join(" · ")));
+  const agency=make("div","row-sub",shortAgency(r.agency));
+  agency.title=r.agency||"Unknown agency";
+  overview.append(title,agency);
   const date=make("div","row-date");
   const days=daysLeft(r.deadline);
-  date.append(make("span","row-caption","RESPONSE DUE"),make("span","",fmtDate(r.deadline)));
-  date.append(make("div","row-sub",days===null?"Verify deadline":days<=0?"Check current notice":days+" day"+(days===1?"":"s")+" left"));
+  date.append(make("span","row-caption","Deadline"),make("span","",fmtDate(r.deadline)));
+  date.append(make("div","row-sub",days===null?"Check notice":days<=0?"Check notice":days+" day"+(days===1?"":"s")+" left"));
   const geo=make("div");
-  geo.append(make("span","row-caption","LOCATION / SET-ASIDE"),make("div","",formatLocation(r)),make("div","row-sub",describeSetAside(r)));
+  const aside=make("div","row-sub",shortSetAside(describeSetAside(r)));aside.title=describeSetAside(r);
+  geo.append(make("span","row-caption","Location / set-aside"),make("div","",formatLocation(r)),aside);
   const fit=make("div");
-  fit.append(make("span","row-status "+(r.fit==="investigate"?"lead":""),r.fit==="investigate"?"Investigate":"Outside profile"),
-    make("div","row-sub",r.priority+" / 100 priority pts"));
+  fit.append(make("span","row-caption","Screen"),make("span","row-status "+(r.fit==="investigate"?"lead":""),r.fit==="investigate"?"Investigate":"Outside profile"));
   const details=make("details","row-details");
-  details.append(make("summary","","Screening details"));
+  details.append(make("summary","","Details"));
   const dc=make("div","details-content");
+  const meta=make("div","record-meta");
+  meta.append(make("p","",r.agency||"Unknown agency"),make("p","",[r.solicitation?"Solicitation "+r.solicitation:"",r.naics?"NAICS "+r.naics:"",r.psc?"PSC "+r.psc:""].filter(Boolean).join(" · ")),make("p","",[describeSetAside(r),"Priority: "+r.priority+"/100"].join(" · ")));
+  dc.append(meta);
   for(const item of [
-    ["Why it surfaced",r.reasons],["Exclusions / limits",[...(r.blockers||[]),...(r.unknowns||[])]]
+    ["Reasons",r.reasons],["Limits",[...(r.blockers||[]),...(r.unknowns||[])]]
   ]){
     const box=make("div");box.append(make("h4","",item[0]));
     const ul=make("ul");
-    const entries=(item[1]||[]).length?item[1]:["No positive indicator recorded."];
+    const entries=(item[1]||[]).length?item[1]:["None recorded."];
     entries.forEach(v=>ul.append(make("li","",v)));
     box.append(ul);dc.append(box);
   }
@@ -86,8 +101,8 @@ function render(){
   const s=state.snapshot;
   if(!s)return;
   if(s.status!=="live"){
-    $("result-count").textContent="Awaiting first live snapshot";
-    empty("The monitor is ready","The next successful GitHub Actions refresh will populate this dashboard with real public notices. No synthetic listings are shown.");
+    $("result-count").textContent="Awaiting data";
+    empty("No data yet","The next successful refresh will add notices.");
     return;
   }
   const search=$("query").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -106,9 +121,9 @@ function render(){
     return (a.fit==="investigate"?0:1)-(b.fit==="investigate"?0:1)||b.priority-a.priority||val(a,"deadline",Infinity)-val(b,"deadline",Infinity)||a.title.localeCompare(b.title);
   });
   state.page=Math.max(0,Math.min(state.page,Math.ceil(matches.length/state.size)-1));
-  $("result-count").textContent=nf.format(matches.length)+" matching notice"+(matches.length===1?"":"s")+" · "+nf.format(current.length)+" not known expired";
+  $("result-count").textContent=nf.format(matches.length)+" result"+(matches.length===1?"":"s");
   if(!matches.length){
-    empty("No matching opportunities",state.mode==="investigate"?"Try All solicitations to inspect notices outside the illustrative supplier profile.":"Try a different search or clear the filters.");
+    empty("No results",state.mode==="investigate"?"Try All contracts.":"Change the filters.");
     return;
   }
   const start=state.page*state.size,end=Math.min(start+state.size,matches.length);
@@ -147,14 +162,15 @@ async function load(){
       const asOf=asDate(s.generated_at);
       const stale=!asOf||Date.now()-asOf.getTime()>2*86400000;
       $("live-dot").classList.add(stale?"stale":"live");
-      $("snapshot-status").textContent=stale?"Snapshot may be stale":"Latest published snapshot";
+      $("snapshot-status").textContent=stale?"Data may be stale":"";
       $("snapshot-date").textContent="Updated "+fmtDate(s.generated_at)+" (UTC)";
+      $("snapshot-status").parentElement.hidden=!stale;
       $("snapshot-window").textContent="Posted "+fmtDate(s.posted_from)+" – "+fmtDate(s.posted_to);
       $("stat-fetched").textContent=nf.format(s.fetched);
       $("stat-open").textContent=nf.format(s.displayed);
       $("stat-leads").textContent=nf.format(s.investigate);
       optionList($("state"),s.records.map(formatLocation));
-      optionList($("aside"),s.records.map(describeSetAside));
+      optionList($("aside"),s.records.map(describeSetAside),shortSetAside);
       // An empty lead set is itself informative; show the entire available inventory
       // rather than greeting first-time visitors with an empty list.
       if(!s.records.some(r=>r.fit==="investigate"&&(!asDate(r.deadline)||asDate(r.deadline)>new Date()))){
@@ -163,18 +179,18 @@ async function load(){
         $("tab-all").setAttribute("aria-pressed","true");
       }
     }else{
-      $("snapshot-status").textContent="Awaiting first refresh";
-      $("snapshot-date").textContent="No live data published yet";
-      $("snapshot-window").textContent="Daily refresh configured";
+      $("snapshot-status").textContent="Awaiting refresh";
+      $("snapshot-date").textContent="No data yet";
+      $("snapshot-window").textContent="";
       $("download").hidden=true;
     }
     render();
   }catch(err){
-    $("snapshot-status").textContent="Snapshot unavailable";
+    $("snapshot-status").textContent="Unavailable";
     $("snapshot-date").textContent="Unable to load data";
     $("download").hidden=true;
     $("result-count").textContent="Unable to load data";
-    empty("Data is temporarily unavailable","Check the latest GitHub Actions refresh or try again later.");
+    empty("Data unavailable","Try again later.");
   }
 }
 $("tab-leads").addEventListener("click",()=>updateTabs("investigate"));

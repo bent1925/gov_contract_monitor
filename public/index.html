@@ -3,37 +3,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A transparent public monitor of recent federal contract notices, with an illustrative first-time supplier screen.">
+  <meta name="description" content="Search and screen recent federal contract solicitations from SAM.gov.">
   <title>Federal Contract Monitor</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <header class="masthead">
-    <div class="wrap mast-inner"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span> Federal Contract Monitor</a><nav><a href="#method">Methodology</a><a href="https://github.com/bent1925/gov_contract_monitor" target="_blank" rel="noopener noreferrer">Source code ↗</a></nav></div>
+    <div class="wrap mast-inner">
+      <a class="brand" href="./">Federal Contract Monitor</a>
+      <nav aria-label="Resources">
+        <a href="https://sam.gov/opportunities" target="_blank" rel="noopener noreferrer">SAM.gov</a>
+        <a href="https://github.com/bent1925/gov_contract_monitor" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
   </header>
   <main class="wrap">
-    <section class="intro">
-      <div><div class="eyebrow"><span class="dot" id="live-dot"></span><span id="snapshot-status">Loading snapshot</span></div><h1>Find the contracts<br class="wide-break"> worth investigating.</h1><p class="intro-copy">Recent public federal solicitations, screened against the capabilities of an illustrative first-time commercial supplies business.</p></div>
-      <div class="snapshot"><span class="kicker">DATA SOURCE</span><strong>SAM.gov</strong><span id="snapshot-date">Loading…</span><span id="snapshot-window"></span></div>
+    <section class="intro" aria-labelledby="page-title">
+      <div><h1 id="page-title">Contract opportunities</h1>
+        <div class="snapshot"><span id="snapshot-date">Loading…</span><span id="snapshot-window"></span><span class="snapshot-state"><span class="dot" id="live-dot"></span><span id="snapshot-status">Loading</span></span></div>
+      </div>
+      <a id="download" class="outline" href="./data/latest.json" download>Download data</a>
     </section>
     <section class="stats" aria-label="Snapshot statistics">
-      <article><span>Notices retrieved</span><strong id="stat-fetched">—</strong><small>Recent posting window</small></article>
-      <article><span>Solicitations for review</span><strong id="stat-open">—</strong><small>Notices not known to be closed</small></article>
-      <article class="accent"><span>Newcomer leads</span><strong id="stat-leads">—</strong><small>Illustrative supplier profile</small></article>
+      <article><strong id="stat-fetched">—</strong><span>Notices</span></article>
+      <article><strong id="stat-open">—</strong><span>Solicitations</span></article>
+      <article><strong id="stat-leads">—</strong><span>Newcomer leads</span></article>
     </section>
-    <section class="explorer" aria-labelledby="explorer-heading">
-      <div class="explorer-heading"><div><h2 id="explorer-heading">Explore opportunities</h2><p>Screening is based on metadata, not a verified bid recommendation.</p></div><a id="download" class="outline" href="./data/latest.json" download>↓ Download data</a></div>
+    <section class="explorer" aria-label="Search opportunities">
       <div class="filters">
-        <div class="tabs" role="group" aria-label="Filter by illustrative profile"><button type="button" id="tab-leads" aria-pressed="true">Newcomer leads</button><button type="button" id="tab-all" aria-pressed="false">All solicitations</button></div>
-        <div class="filter-row"><label class="search"><span>Search</span><input id="query" placeholder="Try office supplies, agency, NAICS…" type="search"></label><label><span>Location</span><select id="state"><option value="">All locations</option></select></label><label><span>Set-aside</span><select id="aside"><option value="">All set-asides</option></select></label><label><span>Sort by</span><select id="sort"><option value="priority">Profile relevance</option><option value="deadline">Soonest deadline</option><option value="posted">Newest posted</option><option value="title">Title A–Z</option></select></label></div>
+        <div class="tabs" role="group" aria-label="Filter by supplier profile"><button type="button" id="tab-all" aria-pressed="false">All contracts</button><button type="button" id="tab-leads" aria-pressed="true">Newcomer leads</button></div>
+        <div class="filter-row">
+          <label class="search"><span>Search</span><input id="query" placeholder="Keywords, agency, code…" type="search"></label>
+          <label><span>Location</span><select id="state"><option value="">All locations</option></select></label>
+          <label><span>Set-aside</span><select id="aside"><option value="">All types</option></select></label>
+          <label><span>Sort</span><select id="sort"><option value="priority">Relevance</option><option value="deadline">Deadline</option><option value="posted">Newest</option><option value="title">Title A–Z</option></select></label>
+        </div>
       </div>
-      <div class="resultbar"><span id="result-count" aria-live="polite">Loading opportunities…</span><button id="clear" class="text-button" type="button">Clear filters</button></div>
-      <div id="results" class="results" aria-live="polite"><div class="empty"><h3>Loading public notices…</h3></div></div>
-      <div class="pager" id="pager" hidden><button id="prev" type="button" class="outline">← Previous</button><span id="page-label"></span><button id="next" type="button" class="outline">Next →</button></div>
+      <div class="resultbar"><span id="result-count" aria-live="polite">Loading contracts…</span><button id="clear" class="text-button" type="button">Clear filters</button></div>
+      <div class="column-headings" aria-hidden="true"><span>Contract</span><span>Deadline</span><span>Location / set-aside</span><span>Screen</span></div>
+      <div id="results" class="results" aria-live="polite"><div class="empty"><h3>Loading contracts…</h3></div></div>
+      <div class="pager" id="pager" hidden><button id="prev" type="button" class="outline">Previous</button><span id="page-label"></span><button id="next" type="button" class="outline">Next</button></div>
     </section>
-    <section id="method" class="method"><h2>How the screen works</h2><div class="method-grid"><article><h3>01 / Recent public notices</h3><p>The official public API is queried daily for a rolling posting window. The monitor excludes known expired, inactive and non-solicitation notices. It is not a complete feed of every federal opportunity.</p></article><article><h3>02 / Illustrative business profile</h3><p>The screen looks for office, furniture and janitorial supply categories and sufficient time to prepare a response. No special set-aside certification or SAM registration is assumed. A lead means investigate further, not eligibility or profit.</p></article><article><h3>03 / Verify before pursuing</h3><p>Descriptions, attachments, supplier quotes, delivery and origin rules are not analyzed in this public snapshot. Read the latest official solicitation and amendments. Prices and win probabilities are intentionally not invented.</p></article></div></section>
+    <details id="method" class="method">
+      <summary>About the data and screening</summary>
+      <p>Recent SAM.gov notices are refreshed daily, not a full inventory. Newcomer leads use a sample office, furniture and janitorial supply business without special certifications. Metadata alone cannot establish eligibility or profitability; verify requirements and amendments on SAM.gov. Scoring is a research aid, not a bid recommendation.</p>
+    </details>
   </main>
-  <footer class="wrap footer"><span>Independent research prototype · Not affiliated with the U.S. government</span><a href="https://sam.gov/opportunities" target="_blank" rel="noopener noreferrer">Official SAM.gov search ↗</a></footer>
+  <footer class="wrap footer"><span>Independent project. Not affiliated with the U.S. government.</span></footer>
 </body>
 </html>
