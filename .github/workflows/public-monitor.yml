@@ -1,0 +1,39 @@
+name: Refresh public contract monitor
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/public-monitor.yml"]
+  schedule:
+    - cron: '17 12 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-contract-snapshot
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out reviewed code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Test
+        run: python3 -m unittest discover -s tests -v
+      - name: Fetch and sanitize recent public notices
+        env:
+          SAM_API_KEY: ${{ secrets.SAM_API_KEY }}
+        run: python3 -m samgov.public_snapshot --days 3 --budget 8
+      - name: Publish snapshot only
+        run: |
+          git config user.name 'gov-contract-monitor[bot]'
+          git config user.email 'gov-contract-monitor@users.noreply.github.com'
+          git add public/data/latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh public opportunity snapshot'
+            git push origin HEAD:main
+          fi
