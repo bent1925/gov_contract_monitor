@@ -1,3 +1,4 @@
+(()=>{
 "use strict";
 const $ = id => document.getElementById(id);
 const state = { snapshot:null, mode:"investigate", page:0, size:15 };
@@ -30,7 +31,7 @@ function updateTabs(mode){
 function describeSetAside(r){
   return r.set_aside_description || r.set_aside || "Not specified";
 }
-function location(r){
+function formatLocation(r){
   return [r.state,r.country].filter(Boolean).join(", ") || "Not specified";
 }
 function optionList(el, values){
@@ -57,7 +58,7 @@ function noticeRow(r){
   date.append(make("span","row-caption","RESPONSE DUE"),make("span","",fmtDate(r.deadline)));
   date.append(make("div","row-sub",days===null?"Verify deadline":days<=0?"Check current notice":days+" day"+(days===1?"":"s")+" left"));
   const geo=make("div");
-  geo.append(make("span","row-caption","LOCATION / SET-ASIDE"),make("div","",location(r)),make("div","row-sub",describeSetAside(r)));
+  geo.append(make("span","row-caption","LOCATION / SET-ASIDE"),make("div","",formatLocation(r)),make("div","row-sub",describeSetAside(r)));
   const fit=make("div");
   fit.append(make("span","row-status "+(r.fit==="investigate"?"lead":""),r.fit==="investigate"?"Investigate":"Outside profile"),
     make("div","row-sub",r.priority+" / 100 priority pts"));
@@ -95,7 +96,7 @@ function render(){
   const current=s.records.filter(r=>!asDate(r.deadline)||asDate(r.deadline)>new Date());
   const matches=current.filter(r=>
     (state.mode==="all"||r.fit==="investigate")&&
-    (!geo||location(r)===geo)&&(!aside||describeSetAside(r)===aside)&&
+    (!geo||formatLocation(r)===geo)&&(!aside||describeSetAside(r)===aside)&&
     search.every(term=>[r.title,r.agency,r.naics,r.psc,r.solicitation,r.set_aside,r.set_aside_description,r.state,r.country].join(" ").toLowerCase().includes(term)));
   const val=(r,k,missing)=>asDate(r[k])?.getTime()??missing;
   matches.sort((a,b)=>{
@@ -133,7 +134,7 @@ async function load(){
       $("stat-fetched").textContent=nf.format(s.fetched);
       $("stat-open").textContent=nf.format(s.displayed);
       $("stat-leads").textContent=nf.format(s.investigate);
-      optionList($("state"),s.records.map(location));
+      optionList($("state"),s.records.map(formatLocation));
       optionList($("aside"),s.records.map(describeSetAside));
       // An empty lead set is itself informative; show the entire available inventory
       // rather than greeting first-time visitors with an empty list.
@@ -164,3 +165,5 @@ $("clear").addEventListener("click",()=>{for(const id of ["query","state","aside
 $("prev").addEventListener("click",()=>{state.page--;render();$("result-count").scrollIntoView({block:"nearest",behavior:"smooth"})});
 $("next").addEventListener("click",()=>{state.page++;render();$("result-count").scrollIntoView({block:"nearest",behavior:"smooth"})});
 load();
+
+})();
