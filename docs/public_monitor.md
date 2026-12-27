@@ -6,6 +6,9 @@ The snapshot publishes only public metadata: IDs, titles, codes, agency, solicit
 
 The public profile is illustrative: office supplies, furniture, janitorial supplies; no claimed special set-aside credentials, no confirmed active registration. It flags research leads, not eligible bids. Relevance points are rule-based, not a win-probability estimate. Metadata-only analysis cannot measure operational viability or profit. The separate local CLI supports private user-supplied scenario economics.
 
+## Fulfillment research
+Each listing has an expandable **Fulfillment & details** section. The rule-based browser module `public/fulfillment.js` uses public title, NAICS, PSC, agency and set-aside metadata. It links to category-specific commercial catalogs, manufacturer pages when named, and supplier / service directories. It never claims that a supplier has the exact item in stock or is qualified; named model links are an initial research lead. Sole-source and set-aside notices receive explicit warnings. Ambiguous, specialized, controlled and safety-critical stock items receive a specification-needed route rather than speculative sourcing. All vendor links are independently maintained in a fixed allowlist, not derived from notice fields. To test the classifier: `node --test tests/fulfillment.test.cjs`.
+
 ## Deploy to Render
 
 - Service type: Static Site

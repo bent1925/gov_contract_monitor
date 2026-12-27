@@ -54,6 +54,42 @@ function shortSetAside(value){
   if(v.includes("SDVOSB"))return "SDVOSB"+(v.includes("Sole Source")?" sole source":"");
   return v;
 }
+function fulfillmentPanel(r){
+  const plan=globalThis.ContractFulfillment.build(r);
+  const panel=make("section","fulfillment-content");
+  const header=make("div","fulfillment-header");
+  header.append(make("h3","","Fulfillment"),make("span","fulfillment-tag",plan.label));
+  panel.append(header,make("p","fulfillment-route",plan.route));
+  const cols=make("div","fulfillment-grid");
+  const ideas=make("div");
+  ideas.append(make("h4","","Potential sources"));
+  const sourceList=make("ul","source-list");
+  for(const source of plan.sources){
+    const li=make("li");
+    const link=make("a","source-link",source.name);
+    link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";
+    li.append(link,make("span","source-note",source.note));sourceList.append(li);
+  }
+  if(plan.location&&plan.mode==="service")ideas.append(make("p","source-location","Search near: "+plan.location));
+  ideas.append(sourceList);
+  const way=make("div");
+  way.append(make("h4","","How to fulfill"));
+  const steps=make("ol","fulfillment-steps");
+  plan.steps.forEach(s=>steps.append(make("li","",s)));way.append(steps);
+  cols.append(ideas,way);panel.append(cols);
+  const check=make("div","fulfillment-check");
+  check.append(make("strong","","Before bidding"),make("p","",plan.gate),make("p","",plan.checks));
+  if(plan.refs.length){
+    const refLine=make("p","fulfillment-refs");
+    for(const ref of plan.refs){
+      const link=make("a","",ref.name);link.href=ref.url;link.target="_blank";link.rel="noopener noreferrer";
+      refLine.append(link);
+    }
+    check.append(refLine);
+  }
+  panel.append(check,make("p","fulfillment-basis",plan.basis+" · Research leads only; availability, costs and compliance are unverified."));
+  return panel;
+}
 function noticeRow(r){
   const row=make("article","row");
   const overview=make("div");
@@ -75,7 +111,7 @@ function noticeRow(r){
   const fit=make("div");
   fit.append(make("span","row-caption","Screen"),make("span","row-status "+(r.fit==="investigate"?"lead":""),r.fit==="investigate"?"Investigate":"Outside profile"));
   const details=make("details","row-details");
-  details.append(make("summary","","Details"));
+  details.append(make("summary","","Fulfillment & details"));
   const dc=make("div","details-content");
   const meta=make("div","record-meta");
   meta.append(make("p","",r.agency||"Unknown agency"),make("p","",[r.solicitation?"Solicitation "+r.solicitation:"",r.naics?"NAICS "+r.naics:"",r.psc?"PSC "+r.psc:""].filter(Boolean).join(" · ")),make("p","",[describeSetAside(r),"Priority: "+r.priority+"/100"].join(" · ")));
@@ -89,7 +125,7 @@ function noticeRow(r){
     entries.forEach(v=>ul.append(make("li","",v)));
     box.append(ul);dc.append(box);
   }
-  details.append(dc);
+  details.append(fulfillmentPanel(r),dc);
   row.append(overview,date,geo,fit,details);
   return row;
 }
