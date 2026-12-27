@@ -135,6 +135,13 @@ async function load(){
       $("stat-leads").textContent=nf.format(s.investigate);
       optionList($("state"),s.records.map(location));
       optionList($("aside"),s.records.map(describeSetAside));
+      // An empty lead set is itself informative; show the entire available inventory
+      // rather than greeting first-time visitors with an empty list.
+      if(!s.records.some(r=>r.fit==="investigate"&&(!asDate(r.deadline)||asDate(r.deadline)>new Date()))){
+        state.mode="all";
+        $("tab-leads").setAttribute("aria-pressed","false");
+        $("tab-all").setAttribute("aria-pressed","true");
+      }
     }else{
       $("snapshot-status").textContent="Awaiting first refresh";
       $("snapshot-date").textContent="No live data published yet";
