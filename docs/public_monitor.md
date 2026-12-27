@@ -13,10 +13,12 @@ The public profile is illustrative: office supplies, furniture, janitorial suppl
 - Branch: `main`
 - Build command: `echo "Static site ready"`
 - Publish directory: `public`
-- Auto-deploy: enabled
+- Dashboard: https://dashboard.render.com/static/srv-dcok3tt6e07s73b2e3a0
+- Public URL: https://gov-contract-monitor-60z3.onrender.com
+- Auto-deploy: enabled in configuration; public Git URL deployments may require manual redeployment for code changes.
 - No environment variables or API keys needed on Render.
 
-Render static hosting has a free tier, subject to the workspace's traffic/build allowances. A successful scheduled snapshot commit triggers a rebuild when auto-deploy is enabled. Check the actual Render plan before enabling any paid resources.
+Render static hosting has a free tier, subject to the workspace's traffic/build allowances. The dashboard independently requests the latest public JSON snapshot from the repository and selects the freshest valid snapshot, using the bundled data as a fallback. This means successful daily data updates do not require Render to rebuild. If the public Git URL is not connected to the Git provider, manually redeploy after changing application code. Check the actual Render plan before enabling any paid resources.
 
 ## Local preview
 
